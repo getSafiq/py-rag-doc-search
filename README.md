@@ -33,6 +33,7 @@ A production-oriented **Retrieval-Augmented Generation (RAG) document search API
 ## Features
 
 - **PDF & text ingestion** via `pypdf` and sentence-aware overlapping chunking (`chunk_size`, `chunk_overlap`)
+- **Markdown section-aware ingestion** for ATX headings (`#`–`######`); search hits include a chunk-level `metadata.heading_path` array, such as `["Runbook", "Database"]`. Text lines matching ATX heading syntax are detected automatically outside fenced code blocks. For headed chunks the derived path takes precedence over a user-supplied `heading_path` key, without changing document metadata. Text without headings and PDF chunking remain unchanged.
 - **Dual vector stores**: `PgVectorStore` (PostgreSQL + `pgvector` cosine distance + JSONB `@>` metadata filtering) and `InMemoryVectorStore`
 - **Pluggable embeddings**: `HashEmbeddingProvider` (deterministic local default) and `OpenAIEmbeddingProvider`
 - **Pluggable LLMs**: `ExtractiveLLMProvider` (deterministic local cited answers) and `OpenAILLMProvider`

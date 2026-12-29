@@ -6,7 +6,7 @@ import logging
 from typing import Any
 from uuid import uuid4
 
-from ragsearch.chunker import TextChunk, chunk_text
+from ragsearch.chunker import TextChunk, chunk_markdown, chunk_text
 from ragsearch.config import Settings
 from ragsearch.embeddings import EmbeddingProvider, HashEmbeddingProvider, OpenAIEmbeddingProvider
 from ragsearch.llm import (
@@ -78,7 +78,7 @@ class RAGService:
         metadata: dict[str, Any] | None = None,
         doc_id: str | None = None,
     ) -> DocumentSummary:
-        chunks = chunk_text(
+        chunks = chunk_markdown(
             content,
             chunk_size=self.settings.chunk_size,
             chunk_overlap=self.settings.chunk_overlap,
@@ -141,7 +141,11 @@ class RAGService:
                 content=c.content,
                 embedding=vec,
                 page=c.page,
-                metadata=metadata,
+                metadata=(
+                    {**metadata, "heading_path": list(c.heading_path)}
+                    if c.heading_path
+                    else metadata
+                ),
             )
             for c, vec in zip(chunks, vectors, strict=True)
         ]

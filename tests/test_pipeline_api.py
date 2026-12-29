@@ -117,3 +117,46 @@ async def test_api_text_pdf_search_and_ask() -> None:
         r_del = await client.delete(f"/api/v1/documents/{doc1['doc_id']}")
         assert r_del.status_code == 200
         assert len((await client.get("/api/v1/documents")).json()) == 1
+
+
+async def test_api_markdown_search_returns_heading_path() -> None:
+    app = create_app(_make_service())
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.post(
+            "/api/v1/documents",
+            json={
+                "title": "Operations Runbook",
+                "content": (
+                    "# Operations\n\nOverview.\n\n"
+                    "## Database\n\nRestore the latest backup.\n\n"
+                    "## Network\n\nRestart the proxy."
+                ),
+                "metadata": {"department": "engineering", "heading_path": ["supplied"]},
+            },
+        )
+        assert response.status_code == 201
+        assert response.json()["metadata"] == {
+            "department": "engineering",
+            "heading_path": ["supplied"],
+        }
+
+        response = await client.post(
+            "/api/v1/search",
+            json={
+                "query": "database backup restore",
+                "metadata_filter": {
+                    "department": "engineering",
+                    "heading_path": ["Operations", "Database"],
+                },
+            },
+        )
+        assert response.status_code == 200
+        hits = response.json()["hits"]
+        assert len(hits) == 1
+        assert hits[0]["metadata"] == {
+            "department": "engineering",
+            "heading_path": ["Operations", "Database"],
+        }
+        assert "Restore the latest backup" in hits[0]["content"]
+        assert "Restart the proxy" not in hits[0]["content"]
