@@ -50,9 +50,8 @@ class HashEmbeddingProvider:
         for feat in features:
             digest = hashlib.blake2b(feat.encode("utf-8"), digest_size=8).digest()
             val = int.from_bytes(digest[:4], "little")
-            sign = 1.0 if (digest[4] & 1) == 0 else -1.0
             bucket = val % self._dim
-            vec[bucket] += sign
+            vec[bucket] += 1.0
 
         norm = math.sqrt(sum(x * x for x in vec))
         if norm > 0.0:
